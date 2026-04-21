@@ -1,0 +1,67 @@
+# dbt/dbt_project.yml
+# DBT project configuration for the AML Pipeline
+
+name: "aml_pipeline"
+version: "1.0.0"
+config-version: 2
+
+profile: "aml_pipeline"
+
+# Paths
+model-paths:      ["models"]
+analysis-paths:   ["analyses"]
+test-paths:       ["tests"]
+seed-paths:       ["seeds"]
+macro-paths:      ["macros"]
+snapshot-paths:   ["snapshots"]
+
+target-path:      "target"
+clean-targets:    ["target", "dbt_packages"]
+
+# ─── Model Configurations ─────────────────────────────────────────────────────
+models:
+  aml_pipeline:
+
+    # Bronze: Raw / Staging layer
+    staging:
+      +materialized: view          # Views are cheap — no storage cost
+      +schema:       aml_bronze
+      +tags:         ["bronze", "raw"]
+      +docs:
+        node_color: "#CD7F32"      # Bronze colour in lineage graph
+
+    # Silver: Intermediate / Refined layer
+    intermediate:
+      +materialized: table         # Tables for join performance
+      +schema:       aml_silver
+      +tags:         ["silver", "refined"]
+      +docs:
+        node_color: "#C0C0C0"      # Silver colour
+
+    # Gold: Analytics / Reporting layer
+    marts:
+      +materialized: table
+      +schema:       aml_gold
+      +tags:         ["gold", "reporting"]
+      +partition_by:               # Partition Gold tables by date (cost optimisation)
+        field: "report_date"
+        data_type: "date"
+      +cluster_by: ["risk_tier"]   # Cluster on common filter column
+      +docs:
+        node_color: "#FFD700"      # Gold colour
+
+# ─── Seed Configurations ──────────────────────────────────────────────────────
+seeds:
+  aml_pipeline:
+    +schema: aml_bronze
+    country_risk_tiers:
+      +column_types:
+        country_code: varchar
+        risk_level:   varchar
+
+# ─── Snapshot Configurations ──────────────────────────────────────────────────
+snapshots:
+  aml_pipeline:
+    +target_schema: aml_silver
+    +strategy:      timestamp
+    +updated_at:    _loaded_at

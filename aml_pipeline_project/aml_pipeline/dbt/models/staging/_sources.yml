@@ -1,0 +1,96 @@
+# dbt/models/staging/_sources.yml
+# Declares the raw BigQuery tables as DBT sources.
+# This creates the lineage graph root — all Bronze models reference these.
+
+version: 2
+
+sources:
+
+  - name: aml_raw
+    database: "{{ env_var('GCP_PROJECT_ID') }}"
+    schema: aml_bronze
+    description: >
+      Raw landing zone for all AML pipeline sources.
+      Data arrives here unmodified from ingestion scripts.
+      No transformations are permitted in this layer.
+
+    freshness:
+      warn_after:  {count: 12, period: hour}
+      error_after: {count: 24, period: hour}
+
+    tables:
+
+      - name: stg_paysim_transactions
+        description: >
+          Raw PaySim synthetic transaction data. Mirrors the format of
+          real banking transaction extracts. Loaded via paysim_loader.py.
+        loaded_at_field: _loaded_at
+        columns:
+          - name: transaction_id
+            description: Unique transaction identifier
+            tests:
+              - unique
+              - not_null
+          - name: amount
+            description: Transaction amount in USD
+            tests:
+              - not_null
+              - dbt_utils.accepted_range:
+                  min_value: 0
+          - name: transaction_type
+            description: Type of transaction
+            tests:
+              - accepted_values:
+                  values: ["PAYMENT", "TRANSFER", "CASH_OUT", "CASH_IN", "DEBIT"]
+          - name: is_fraud
+            description: Ground truth fraud label (1=fraud, 0=legitimate)
+            tests:
+              - accepted_values:
+                  values: [0, 1]
+
+      - name: stg_sas_customer_export
+        description: >
+          Customer master data exported from the legacy SAS system.
+          Represents the kind of data migration from SAS Risk Dimensions
+          to a cloud data warehouse.
+        loaded_at_field: _loaded_at
+        columns:
+          - name: customer_id
+            tests:
+              - unique
+              - not_null
+          - name: risk_tier
+            tests:
+              - accepted_values:
+                  values: ["LOW", "MEDIUM", "HIGH"]
+
+      - name: stg_sas_risk_scores
+        description: >
+          Customer risk scores produced by the SAS AML statistical model.
+          In production, this would be output from SAS Risk Dimensions
+          or SAS Anti-Money Laundering solution.
+        loaded_at_field: _sas_export_ts
+        columns:
+          - name: customer_id
+            tests:
+              - unique
+              - not_null
+          - name: risk_score
+            tests:
+              - not_null
+              - dbt_utils.accepted_range:
+                  min_value: 0
+                  max_value: 100
+          - name: kyc_status
+            tests:
+              - accepted_values:
+                  values: ["VERIFIED", "PENDING", "EXPIRED", "REJECTED"]
+
+      - name: stg_stream_events
+        description: >
+          Real-time transaction events written by the Dataflow streaming
+          pipeline. These arrive continuously from Pub/Sub.
+        columns:
+          - name: transaction_id
+            tests:
+              - not_null

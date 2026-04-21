@@ -1,0 +1,72 @@
+# dbt/models/marts/_schema.yml
+# Schema tests for Gold layer (compliance reporting models)
+
+version: 2
+
+models:
+
+  - name: rpt_sar_alerts
+    description: >
+      Suspicious Activity Report (SAR) alerts — the primary compliance output.
+      Each row represents one alert for a compliance analyst to review.
+      Feeds into the case management system.
+    columns:
+      - name: alert_id
+        description: Surrogate key — unique per alert
+        tests:
+          - unique
+          - not_null
+
+      - name: alert_type
+        tests:
+          - not_null
+          - accepted_values:
+              values:
+                - HIGH_RISK_TRANSACTION
+                - VOLUME_SPIKE
+                - VELOCITY_SPIKE
+                - STRUCTURING_PATTERN
+
+      - name: alert_severity
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["CRITICAL", "HIGH", "MEDIUM", "LOW"]
+
+      - name: sar_recommendation
+        tests:
+          - not_null
+          - accepted_values:
+              values:
+                - FILE_SAR_IMMEDIATELY
+                - REVIEW_AND_FILE
+                - MONITOR
+                - LOG_ONLY
+
+      - name: primary_customer_id
+        tests:
+          - not_null
+
+      - name: alert_date
+        tests:
+          - not_null
+
+  - name: rpt_daily_risk_summary
+    description: >
+      Daily risk summary aggregated by risk tier and country.
+      Powers compliance dashboards and day-over-day risk trending.
+    columns:
+      - name: report_date
+        tests:
+          - not_null
+
+      - name: risk_tier
+        tests:
+          - accepted_values:
+              values: ["LOW", "MEDIUM", "HIGH"]
+
+      - name: fraud_rate_pct
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
+              max_value: 100

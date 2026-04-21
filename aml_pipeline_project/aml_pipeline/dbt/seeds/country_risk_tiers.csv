@@ -1,0 +1,22 @@
+country_code,country_name,risk_level,fatf_status,notes
+US,United States,LOW,MEMBER,FATF founding member
+GB,United Kingdom,LOW,MEMBER,FCA regulated
+DE,Germany,LOW,MEMBER,BaFin regulated
+FR,France,LOW,MEMBER,AMF regulated
+JP,Japan,LOW,MEMBER,FSA regulated
+CA,Canada,LOW,MEMBER,FINTRAC regulated
+AU,Australia,LOW,MEMBER,AUSTRAC regulated
+SG,Singapore,LOW,MEMBER,MAS regulated
+HK,Hong Kong,LOW,MEMBER,HKMA regulated
+IN,India,LOW,MEMBER,RBI regulated
+CN,China,MEDIUM,MEMBER,PBOC regulated
+BR,Brazil,MEDIUM,MEMBER,COAF regulated
+MX,Mexico,MEDIUM,MEMBER,FIU regulated
+RU,Russia,HIGH,SUSPENDED,FATF suspended 2023
+KP,North Korea,HIGH,NON_MEMBER,FATF black list
+IR,Iran,HIGH,NON_MEMBER,FATF black list
+MM,Myanmar,HIGH,GREY_LIST,FATF grey list
+PK,Pakistan,MEDIUM,GREY_LIST,FATF grey list — improved
+AE,United Arab Emirates,MEDIUM,GREY_LIST,FATF grey list — improved
+NG,Nigeria,HIGH,GREY_LIST,FATF grey list
+XX,Unknown,HIGH,UNKNOWN,Country code not resolved

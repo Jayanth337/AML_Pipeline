@@ -1,0 +1,72 @@
+# dbt/models/intermediate/_schema.yml
+# Schema tests for Silver layer models.
+# These run on every `dbt test` call and block the CI/CD pipeline if they fail.
+
+version: 2
+
+models:
+
+  - name: fct_transactions
+    description: >
+      Core enriched transaction fact table (Silver layer).
+      Joins raw transactions with customer risk profiles from the SAS export.
+      Partitioned by transaction_date for query cost optimisation.
+    columns:
+      - name: transaction_id
+        description: Unique transaction identifier
+        tests:
+          - unique
+          - not_null
+
+      - name: amount_usd
+        description: Transaction amount in USD
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+
+      - name: composite_risk_level
+        description: Pipeline-derived composite risk level
+        tests:
+          - not_null
+          - accepted_values:
+              values: ["CRITICAL", "HIGH", "MEDIUM", "LOW"]
+
+      - name: sender_kyc_status
+        description: KYC status of the sending customer
+        tests:
+          - accepted_values:
+              values: ["VERIFIED", "PENDING", "EXPIRED", "REJECTED"]
+              config:
+                severity: warn    # Warn only — null means customer not in SAS export yet
+
+      - name: is_fraud
+        description: Ground truth fraud label
+        tests:
+          - accepted_values:
+              values: [0, 1]
+
+  - name: fct_account_velocity
+    description: >
+      Daily account-level transaction velocity metrics.
+      Used to detect structuring, smurfing, and volume spike patterns.
+    columns:
+      - name: sender_id
+        description: Account identifier
+        tests:
+          - not_null
+
+      - name: transaction_date
+        tests:
+          - not_null
+
+      - name: daily_tx_count
+        tests:
+          - not_null
+          - dbt_utils.accepted_range:
+              min_value: 0
+
+      - name: daily_tx_volume_usd
+        tests:
+          - dbt_utils.accepted_range:
+              min_value: 0
